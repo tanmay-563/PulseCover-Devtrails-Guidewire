@@ -1,0 +1,111 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Worker {
+  id               String          @id @default(cuid())
+  name             String
+  platform         String
+  city             String
+  zoneId           String
+  weeklyIncome     Int
+  workingHours     Int
+  coveragePercent  Float
+  walletBalance    Int
+  reliabilityScore Int
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  policies         Policy[]
+  claims           Claim[]
+  notifications    Notification[]
+  fraudAlerts      FraudAlert[]
+}
+
+model Policy {
+  id               String         @id @default(cuid())
+  workerId         String
+  weeklyPremium    Int
+  coverageAmount   Int
+  protectedIncome  Int
+  startsAt         DateTime
+  endsAt           DateTime
+  status           String
+  supportedSignals Json
+  createdAt        DateTime       @default(now())
+  worker           Worker         @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  payouts          Payout[]
+}
+
+model ZoneSignal {
+  id             String   @id @default(cuid())
+  zoneId         String
+  city           String
+  locality       String
+  rainfallMm     Float
+  tempC          Float
+  aqi            Int
+  curfew         Boolean
+  strike         Boolean
+  systemOutage   Boolean
+  outageMinutes  Int
+  confidence     Float
+  collectedAt    DateTime @default(now())
+}
+
+model Claim {
+  id             String      @id @default(cuid())
+  workerId       String
+  triggerType    String
+  zoneId         String
+  confidence     Float
+  payoutAmount   Int
+  status         String
+  eventSummary   String
+  duplicateGroup String?
+  triggeredAt    DateTime
+  createdAt      DateTime    @default(now())
+  worker         Worker      @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  payouts        Payout[]
+}
+
+model Payout {
+  id           String   @id @default(cuid())
+  policyId     String
+  claimId      String
+  provider     String
+  providerRef  String
+  status       String
+  amount       Int
+  initiatedAt  DateTime @default(now())
+  settledAt    DateTime?
+  policy       Policy   @relation(fields: [policyId], references: [id], onDelete: Cascade)
+  claim        Claim    @relation(fields: [claimId], references: [id], onDelete: Cascade)
+}
+
+model FraudAlert {
+  id              String   @id @default(cuid())
+  workerId        String
+  claimId         String?
+  severity        String
+  score           Int
+  title           String
+  description     String
+  suggestedAction String
+  createdAt       DateTime @default(now())
+  worker          Worker   @relation(fields: [workerId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  workerId  String?
+  title     String
+  body      String
+  level     String
+  createdAt DateTime @default(now())
+  worker    Worker?  @relation(fields: [workerId], references: [id], onDelete: SetNull)
+}
